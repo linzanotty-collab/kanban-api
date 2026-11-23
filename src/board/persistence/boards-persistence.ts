@@ -38,8 +38,9 @@ export class BoardsPersistence {
       if (result.affected === 0) {
         throw new BoardNotFoundError();
       }
-      if (result.affected === undefined){
-        throw new Error(`Could not determine how many boards were updated`);}
+      if (result.affected === undefined) {
+        throw new Error(`Could not determine how many boards were updated`);
+      }
 
       return { id, name };
 
@@ -55,6 +56,22 @@ export class BoardsPersistence {
 
   }
 
+
+  async delete(id: string): Promise<void> {
+    const repository = dataSource.getRepository(BoardEntity);
+
+    const result = await repository.delete({ id })
+
+    if (result.affected === 0) {
+      throw new BoardNotFoundError();
+    }
+    if (result.affected === undefined) {
+      throw new Error(`Could not determine how many boards were deleted`);
+    }
+
+  }
+
 }
+
 
 

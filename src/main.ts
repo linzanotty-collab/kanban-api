@@ -1,6 +1,6 @@
 import Fastify from "fastify";
 import { dataSource } from "./common/dataSource";
-import { newBoard } from "./board/http/post-create-board";
+import { registerCreateBoardRoute } from "./board/http/post-create-board";
 
 console.log("DB_HOST:", process.env.DB_HOST);
 console.log("DB_PORT:", process.env.DB_PORT);
@@ -9,7 +9,7 @@ console.log("DB_USER:", process.env.DB_USER);
 
 const app = Fastify();
 
-newBoard(app);
+registerCreateBoardRoute(app);
 
 async function start(): Promise<void> {
   try {

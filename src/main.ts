@@ -4,6 +4,7 @@ import { registerCreateBoardRoute } from "./board/http/post-create-board";
 import { registerUpdateBoardRoute } from "./board/http/patch-update-board";
 import { registerDeleteBoardRoute } from "./board/http/delete-board";
 import { registerCreateTaskRoute } from "./task/http/post-create-task";
+import { registerGetBoardRoute } from "./board/http/get-board";
 
 console.log("DB_HOST:", process.env.DB_HOST);
 console.log("DB_PORT:", process.env.DB_PORT);
@@ -15,7 +16,8 @@ const app = Fastify();
 registerCreateBoardRoute(app);
 registerUpdateBoardRoute(app);
 registerDeleteBoardRoute(app);
-registerCreateTaskRoute(app)
+registerCreateTaskRoute(app);
+registerGetBoardRoute(app);
 
 
 

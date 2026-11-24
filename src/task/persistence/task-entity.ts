@@ -1,7 +1,7 @@
 import { Entity, PrimaryGeneratedColumn, Column, ManyToOne, JoinColumn } from "typeorm";
 import { BoardEntity } from "../../board/persistence/board-entity";
 
-export type TaskState = "TODO" | "IN_PROGRESS" | "DONE";
+export type TaskState = "TO_DO" | "IN_PROGRESS" | "DONE";
 
 @Entity("tasks")
 export class TaskEntity {
@@ -13,8 +13,8 @@ export class TaskEntity {
 
     @Column({
         type: "enum",
-        enum: ["TODO", "IN_PROGRESS", "DONE"],
-        default: "TODO"
+        enum: ["TO_DO", "IN_PROGRESS", "DONE"],
+        default: "TO_DO"
     })
     state!: TaskState;
 

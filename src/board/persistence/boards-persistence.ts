@@ -1,9 +1,16 @@
 import { dataSource } from "../../common/dataSource";
 import { BoardEntity } from "./board-entity";
 import { QueryFailedError } from "typeorm";
+import { TaskEntity, TaskState } from "../../task/persistence/task-entity";
 
 
 export type Board = { id: string, name: string };
+
+export type BoardWithTasks = {
+  id: string,
+  name: string,
+  tasks: { id: string, name: string, state: TaskState }[]
+};
 
 export class DuplicateBoardNameError extends Error { }
 
@@ -69,6 +76,29 @@ export class BoardsPersistence {
       throw new Error(`Could not determine how many boards were deleted`);
     }
 
+  }
+
+  async getWithTasks(id: string): Promise<BoardWithTasks> {
+    const boardRepository = dataSource.getRepository(BoardEntity);
+    const taskRepository = dataSource.getRepository(TaskEntity);
+
+    const board = await boardRepository.findOneBy({ id });
+    if (board === null) {
+      throw new BoardNotFoundError();
+    }
+
+    const tasks = await taskRepository.find({
+      where: { boardId: id },
+      order: { name: "ASC" },
+    });
+
+    return {
+      id: board.id,
+      name: board.name,
+      tasks: tasks.map(function toTaskSummary (task) {
+        return { id: task.id, name: task.name, state: task.state };
+      }),
+    };
   }
 
 }

@@ -1,20 +1,23 @@
 import { dataSource } from "../../common/dataSource";
-import { TaskEntity } from "./task-entity";
+import { TaskEntity, TaskState } from "./task-entity";
 import { QueryFailedError } from "typeorm";
 import { BoardNotFoundError } from "../../board/persistence/boards-persistence";
 
 
-export type Task = { id: string, name: string };
+export type Task = { id: string, name: string, state: TaskState };
 
 export class DuplicateTaskNameError extends Error { }
+
+export class TaskNotFoundError extends Error { }
+
 
 export class TaskPersistence {
     async create(boardId: string, name: string): Promise<Task> {
         const repository = dataSource.getRepository(TaskEntity);
 
         try {
-            const saved = await repository.save({boardId, name })
-            return { id: saved.id, name: saved.name };
+            const saved = await repository.save({ boardId, name })
+            return { id: saved.id, name: saved.name, state: saved.state };
 
         } catch (error) {
 
@@ -32,4 +35,17 @@ export class TaskPersistence {
         }
     }
 
+    async getTask(id: string): Promise<Task> {
+        const repository = dataSource.getRepository(TaskEntity);
+
+        const result = await repository.findOneBy({ id })
+
+        if (result === null) {
+            throw new TaskNotFoundError();
+        }
+
+        return { id: result.id, name: result.name, state: result.state };
+
+    }
 }
+

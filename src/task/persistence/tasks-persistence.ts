@@ -10,6 +10,8 @@ export class DuplicateTaskNameError extends Error { }
 
 export class TaskNotFoundError extends Error { }
 
+export class TaskStateChangedError extends Error { }
+
 
 export class TaskPersistence {
     async create(boardId: string, name: string): Promise<Task> {
@@ -45,6 +47,23 @@ export class TaskPersistence {
         }
 
         return { id: result.id, name: result.name, state: result.state };
+
+    }
+    async updateTasksState(id: string, actualState: TaskState, newState: TaskState): Promise<Task> {
+        const repository = dataSource.getRepository(TaskEntity);
+
+        const result = await repository.update({ id, state: actualState }, { state: newState })
+
+        if (result.affected === 0) {
+            await this.getTask(id);
+            throw new TaskStateChangedError();
+        }
+
+        if (result.affected === undefined) {
+            throw new Error(`Could not determine how many tasks were updated`);
+        }
+
+        return this.getTask(id);
 
     }
 }

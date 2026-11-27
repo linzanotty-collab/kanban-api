@@ -5,6 +5,7 @@ import { registerUpdateBoardRoute } from "./board/http/patch-update-board";
 import { registerDeleteBoardRoute } from "./board/http/delete-board";
 import { registerCreateTaskRoute } from "./task/http/post-create-task";
 import { registerGetBoardRoute } from "./board/http/get-board";
+import { registerUpdateTaskRoute } from "./task/http/patch-update-task";
 
 console.log("DB_HOST:", process.env.DB_HOST);
 console.log("DB_PORT:", process.env.DB_PORT);
@@ -18,6 +19,7 @@ registerUpdateBoardRoute(app);
 registerDeleteBoardRoute(app);
 registerCreateTaskRoute(app);
 registerGetBoardRoute(app);
+registerUpdateTaskRoute(app);
 
 
 

@@ -1,11 +1,11 @@
 # Kanban API
 
-API REST para un tablero kanban, desarrollada con Node.js, Fastify, TypeORM, PostgreSQL y TypeScript. Permite crear, renombrar y eliminar tableros, obtener un tablero con todas sus tareas, crear tareas dentro de un tablero y mover su estado de `TO_DO` a `IN_PROGRESS` y de `IN_PROGRESS` a `DONE`.
+API para un tablero kanban, desarrollada con Node.js, Fastify, TypeORM, PostgreSQL y TypeScript. Permite crear, renombrar y eliminar tableros, obtener un tablero con todas sus tareas, crear tareas dentro de un tablero y mover su estado de `TO_DO` a `IN_PROGRESS` y de `IN_PROGRESS` a `DONE`.
 
 ## Requisitos
 
 - Node.js (versión utilizada: v26.13.1)
-- PostgreSQL 17 (pgAdmin es opcional y sirve para consultar la base)
+- PostgreSQL 17 (se utilizó: pgAdmin)
 
 ## Cómo correrlo
 
@@ -16,7 +16,6 @@ npm install
 ```
 
 Luego se crea en PostgreSQL una base vacía llamada `kanban_db` y se copia el archivo `.env.example` como `.env`, completando los datos de conexión (`DB_HOST`, `DB_PORT`, `DB_NAME`, `DB_USER` y `DB_PASSWORD`).
-
 
 A continuación se ejecutan las migraciones (ver la sección siguiente) y se inicia el servidor:
 
@@ -47,11 +46,32 @@ npx typeorm-ts-node-commonjs migration:run -d src/common/dataSource.ts
 
 Los errores responden siempre con el formato `{ "message": "..." }`. El código 400 corresponde a datos inválidos (id mal formado, estado inexistente), el 404 a un tablero o tarea que no existe, y el 409 a un conflicto: nombre repetido o movimiento de estado no permitido.
 
-Los nombres se guardan sin espacios al inicio ni al final y no pueden superar los 150 caracteres. No puede haber dos tableros con el mismo nombre, ni dos tareas con el mismo nombre dentro de un mismo tablero (en tableros distintos sí es posible). Las tareas avanzan de a un paso: no se puede saltar un estado, volver atrás ni permanecer en el mismo.
+Los nombres se guardan sin espacios al inicio ni al final. No puede haber dos tableros con el mismo nombre, ni dos tareas con el mismo nombre dentro de un mismo tablero (en tableros distintos sí es posible). Las tareas avanzan de a un paso: no se puede saltar un estado, volver atrás ni permanecer en el mismo.
 
 ## Pruebas
 
-Todas las rutas se probaron con Postman, tanto en los casos exitosos como en los de error, y los resultados se verificaron en la base mediante pgAdmin. 
+Las pruebas unitarias se escriben con Vitest. Para ejecutarlas:
+
+```
+npm test
+```
+
+Cubren la capa `business`, donde están las reglas del sistema:
+
+- **Mover el estado de una tarea:** los dos movimientos permitidos (`TO_DO` a `IN_PROGRESS` y `IN_PROGRESS` a `DONE`); los movimientos prohibidos (saltar un estado, volver atrás y quedarse en el mismo); un estado inexistente o que no es texto; una tarea que no existe; y el caso en que otro pedido cambió el estado en el medio.
+- **Crear y renombrar un tablero:** un nombre válido (con y sin espacios alrededor, y de exactamente 150 caracteres); el rechazo de nombres que no son texto, vacíos, formados solo por espacios o de más de 150 caracteres; un nombre repetido; y, al renombrar, un tablero inexistente.
+- **Borrar un tablero y obtenerlo con sus tareas:**el caso exitoso (el tablero con tareas y sin ellas), un tablero inexistente, y que un error inesperado se propague sin modificarse.
+- **Crear una tarea:** un nombre válido (con y sin espacios alrededor, y de exactamente 150 caracteres); y el rechazo de nombres que no son texto, vacíos, formados solo por espacios o de más de 150 caracteres, de un nombre repetido y de un tablero inexistente.
+
+En estas pruebas la capa de persistencia se reemplaza por una versión con mock, por lo que no necesitan base de datos ni servidor levantado.
+
+### Pruebas manuales
+
+Todas las rutas se probaron con Postman, tanto en los casos exitosos como en los de error, y los resultados se verificaron en la base mediante pgAdmin.
+
+### Qué no cubren las pruebas no manuales
+
+No incluyen la capa de persistencia (ni los índices únicos de la base), las rutas HTTP con su traducción de errores a códigos, ni las operaciones de tableros. Estos puntos quedan cubiertos solo por las pruebas manuales y se detallan en la sección de mejoras.
 
 ## Organización del código
 
@@ -59,8 +79,12 @@ El código se divide por funcionalidad (`board` y `task`), y cada una contiene t
 
 ## Decisiones de diseño
 
-Los nombres repetidos no se controlan solo desde el código: la base cuenta con un índice único, que también cubre el caso de dos pedidos simultáneos. El estado de la tarea es un enum de la base, mientras que las reglas sobre qué movimientos están permitidos se encuentran en `business`. Para mover el estado, primero se lee la tarea y luego se realiza el cambio solo si continúa en el estado leído; si otro pedido la modificó en el medio, no se cambia nada y se responde 409. Por último, crear una tarea requiere conocer el tablero (`/boards/:boardId/tasks`), pero moverla solo requiere su id (`/tasks/:taskId`).
+Los nombres repetidos no se controlan solo desde el código: la base cuenta con un índice único, que también cubre el caso de dos pedidos simultáneos (rate condition). El estado de la tarea es un enum de la base, mientras que las reglas sobre qué movimientos están permitidos se encuentran en `business`. Para mover el estado, primero se lee la tarea y luego se realiza el cambio solo si continúa en el estado leído; si otro pedido la modificó en el medio, no se cambia nada y se responde 409. Por último, crear una tarea requiere conocer el tablero (`/boards/:boardId/tasks`), pero moverla solo requiere su id (`/tasks/:taskId`).
 
 ## Mejoras posibles
 
-Agregar `createdAt` y `updatedAt` a tableros y tareas, y unificar en un solo lugar las validaciones que hoy se repiten (formato del id y del nombre).
+- Pruebas de integración contra una base PostgreSQL exclusiva para pruebas, aplicando las migraciones antes de cada ejecución y limpiando las tablas entre casos.
+- Pruebas de las rutas HTTP, para verificar que cada error se traduzca al código correcto.
+- Pruebas de `business` para las operaciones de tableros.
+- Agregar `createdAt` y `updatedAt` a tableros y tareas.
+- Unificar en un solo lugar las validaciones que hoy se repiten (formato del id y del nombre).

@@ -15,6 +15,8 @@ Primero se instalan las dependencias:
 npm install
 ```
 
+`DB_USER` debe ser un usuario que ya exista en el PostgreSQL de cada equipo (por ejemplo `postgres` en Windows; en Mac con Homebrew, el nombre del usuario de la Mac). En una instalación local, `DB_PASSWORD` puede ser cualquier valor si PostgreSQL está configurado sin contraseña para conexiones locales.
+
 Luego se crea en PostgreSQL una base vacía llamada `kanban_db` y se copia el archivo `.env.example` como `.env`, completando los datos de conexión (`DB_HOST`, `DB_PORT`, `DB_NAME`, `DB_USER` y `DB_PASSWORD`).
 
 A continuación se ejecutan las migraciones (ver la sección siguiente) y se inicia el servidor:
@@ -52,6 +54,8 @@ Los nombres se guardan sin espacios al inicio ni al final. No puede haber dos ta
 
 Las pruebas unitarias se escriben con Vitest. Para ejecutarlas:
 
+Antes de ejecutarlas hay que crear el archivo `.env` (ver "Cómo correrlo"), porque la configuración de conexión se lee al cargar el proyecto, aunque las pruebas no usen la base de datos.
+
 ```
 npm test
 ```
@@ -60,7 +64,7 @@ Cubren la capa `business`, donde están las reglas del sistema:
 
 - **Mover el estado de una tarea:** los dos movimientos permitidos (`TO_DO` a `IN_PROGRESS` y `IN_PROGRESS` a `DONE`); los movimientos prohibidos (saltar un estado, volver atrás y quedarse en el mismo); un estado inexistente o que no es texto; una tarea que no existe; y el caso en que otro pedido cambió el estado en el medio.
 - **Crear y renombrar un tablero:** un nombre válido (con y sin espacios alrededor, y de exactamente 150 caracteres); el rechazo de nombres que no son texto, vacíos, formados solo por espacios o de más de 150 caracteres; un nombre repetido; y, al renombrar, un tablero inexistente.
-- **Borrar un tablero y obtenerlo con sus tareas:**el caso exitoso (el tablero con tareas y sin ellas), un tablero inexistente, y que un error inesperado se propague sin modificarse.
+- **Borrar un tablero y obtenerlo con sus tareas:** el caso exitoso (el tablero con tareas y sin ellas), un tablero inexistente, y que un error inesperado se propague sin modificarse.
 - **Crear una tarea:** un nombre válido (con y sin espacios alrededor, y de exactamente 150 caracteres); y el rechazo de nombres que no son texto, vacíos, formados solo por espacios o de más de 150 caracteres, de un nombre repetido y de un tablero inexistente.
 
 En estas pruebas la capa de persistencia se reemplaza por una versión con mock, por lo que no necesitan base de datos ni servidor levantado.
@@ -88,3 +92,4 @@ Los nombres repetidos no se controlan solo desde el código: la base cuenta con 
 - Pruebas de `business` para las operaciones de tableros.
 - Agregar `createdAt` y `updatedAt` a tableros y tareas.
 - Unificar en un solo lugar las validaciones que hoy se repiten (formato del id y del nombre).
+- Que las pruebas unitarias no dependan del archivo `.env`.

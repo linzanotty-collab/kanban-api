@@ -18,6 +18,7 @@ export function registerCreateBoardRoute (app: FastifyInstance) {
             return reply.code(409).send({message: "This board name already exists."});
             }
 
+            console.error(error)
             return reply.code(500).send({ message: "Internal server error" });
         }
 
